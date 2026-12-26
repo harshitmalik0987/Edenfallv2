@@ -1,0 +1,30 @@
+name: Build Edenfall APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip game
+        run: unzip -q edenfall-android.zip -d app
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Create Android project
+        working-directory: app
+        run: |
+          npm install
+          npx cap add android
+          cp android-extra/MainActivity.java android/app/src/main/java/com/edenfall/game/
+          sed -i 's/<activity/<activity android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+      - name: Build APK
+        working-directory: app/android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Edenfall-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          
